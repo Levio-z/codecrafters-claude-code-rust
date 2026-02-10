@@ -1,0 +1,7 @@
+{
+  "project_type": "rust",
+  "build_command": "cargo build",
+  "test_command": "cargo test",
+  "lint_command": "cargo clippy",
+  "format_command": "cargo fmt"
+}
