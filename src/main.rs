@@ -66,8 +66,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // when running tests.
     eprintln!("Logs from your program will appear here!");
 
-    // TODO: Uncomment the lines below to pass the first stage
-    if let Some(content) = response["choices"][0]["message"]["content"].as_str() {
+    let message = &response["choices"][0]["message"];
+
+    if let Some(tool_calls) = message["tool_calls"].as_array() {
+        if let Some(first_call) = tool_calls.first() {
+            let function = &first_call["function"];
+            let function_name = function["name"].as_str().unwrap_or("");
+            let arguments_str = function["arguments"].as_str().unwrap_or("{}");
+
+            let arguments: Value = serde_json::from_str(arguments_str)?;
+
+            match function_name {
+                "Read" => {
+                    if let Some(file_path) = arguments["file_path"].as_str() {
+                        let content = std::fs::read_to_string(file_path)?;
+                        println!("{}", content);
+                    }
+                }
+                _ => {
+                    eprintln!("Unknown function: {}", function_name);
+                }
+            }
+        }
+    } else if let Some(content) = message["content"].as_str() {
         println!("{}", content);
     }
 
