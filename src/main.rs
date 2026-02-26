@@ -83,6 +83,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 "required": ["file_path", "content"]
                             }
                         }
+                    },
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": "Bash",
+                            "description": "Execute a shell command",
+                            "parameters": {
+                                "type": "object",
+                                "properties": {
+                                    "command": {
+                                        "type": "string",
+                                        "description": "The command to execute"
+                                    }
+                                },
+                                "required": ["command"]
+                            }
+                        }
                     }
                 ],
             }))
@@ -134,6 +151,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 "role": "tool",
                                 "tool_call_id": tool_call_id,
                                 "content": "文件已被改写，现实已不同往昔",
+                            }))
+                        }
+                    }
+
+                    // 执行命令——这是与操作系统的心跳同步
+                    // 每一次shell调用，都是对现实的一次轻声耳语
+                    "Bash" => {
+                        if let Some(command) = arguments["command"].as_str() {
+                            let output = std::process::Command::new("sh")
+                                .arg("-c")
+                                .arg(command)
+                                .output()?;
+                            let result = format!(
+                                "{}\n{}",
+                                String::from_utf8_lossy(&output.stdout),
+                                String::from_utf8_lossy(&output.stderr)
+                            );
+                            messages.push(json!({
+                                "role": "tool",
+                                "tool_call_id": tool_call_id,
+                                "content": result,
                             }))
                         }
                     }
